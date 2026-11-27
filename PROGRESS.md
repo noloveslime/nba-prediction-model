@@ -1,5 +1,10 @@
 # PROGRESS (append newest at top)
 
+## 2026-11-27 (verification)
+- Verified live: stint RAPM (649 players), v3 expected minutes / return factors, Rotowire lineups all reach v3 features.
+- Fixed: Rotowire omits name suffixes (Jr./III), so 11 players were unmatched; suffix-free matching added (+test).
+- Docs reconciled (schedule, holdout status, data scope).
+
 ## 2026-11-27 (v3 round)
 - Stint-level RAPM (2025-26/2026-27 pbp), v3 expected minutes with return-from-injury factors, Rotowire live lineups.
 - v3 frozen: `ridge_pars_v3_a1000@challenger-v3-train2025_26-2026_27-a5ec5e97`. v1 production and v2 unchanged.
@@ -21,7 +26,7 @@
 - External capture for 6 providers working; ESPN BPI archive 2024-25..2026-27 stored (retrospective).
 - 2026-11-27 slate (11 games) predicted and logged pre-tip (v0 provisional at ~4:30 PM ET, v1 at ~4:47 PM ET).
 - Scheduled tasks created: 07:43 ET morning; 12:13, 18:13, 20:43 ET pregame refreshes.
-- Next: RAPM from pbp stints; clutch from pbp; settle Nov 27 results (automatic tomorrow morning).
+- (superseded: stint RAPM, clutch study and refresh schedule completed in the v3 round below/above.)
 
 ## 2026-11-27
 - Repo scaffolded; sources verified (see SOURCE_REGISTRY.md).

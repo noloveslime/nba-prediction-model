@@ -5,7 +5,7 @@ import datetime as dt, json, re, html
 import requests
 from ..config import LOGS
 from ..build import std_abbr
-from .injuries import espn_name_key
+from .injuries import base_name_key as espn_name_key  # suffix-free key (Rotowire drops Jr./III)
 
 URL = "https://www.rotowire.com/basketball/nba-lineups.php"
 LDIR = LOGS / "lineups"; LDIR.mkdir(parents=True, exist_ok=True)

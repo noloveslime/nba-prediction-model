@@ -352,8 +352,9 @@ def v3_scenarios(rot, p, lineup=None, nsim=NSIM):
     """v3 rotation strength: exp_min2 (+ live confirmed-starter / Rotowire-out adjustments), separate RNG stream."""
     m2 = rot.exp_min2.values.copy(); pv = p.reindex(rot.index).values.copy()
     if lineup:
-        for i, nk in enumerate(rot.name_key.values):
-            st = lineup.get(nk)
+        from .ingest.injuries import base_name_key
+        for i, nm in enumerate(rot.name.values):
+            st = lineup.get(base_name_key(nm))
             if st is None:
                 continue
             if st.get("pct") == 0:

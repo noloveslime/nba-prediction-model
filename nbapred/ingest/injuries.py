@@ -91,6 +91,12 @@ def espn_name_key(name: str) -> str:
     return re.sub(r"[^a-z]", "", str(name).lower())
 
 
+def base_name_key(name: str) -> str:
+    """Name key without generational suffixes (Jr., Sr., II, III, IV) -- Rotowire omits them."""
+    n = re.sub(r"(?i)[\s,]+(jr|sr|ii|iii|iv|v)\.?$", "", str(name).strip())
+    return espn_name_key(n)
+
+
 TEAM_KEY = {}  # filled lazily: squashed full team name -> espn abbreviation
 
 

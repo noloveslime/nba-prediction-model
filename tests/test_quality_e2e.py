@@ -45,3 +45,10 @@ def test_holdout_lock_respected():
     if E.LOCK.exists():
         with pytest.raises(RuntimeError):
             E.evaluate_holdout(None, None, "should refuse")
+
+
+def test_rotowire_suffix_matching():
+    from nbapred.ingest.injuries import base_name_key
+    assert base_name_key("Kelly Oubre Jr.") == base_name_key("Kelly Oubre")
+    assert base_name_key("Trey Murphy III") == base_name_key("Trey Murphy")
+    assert base_name_key("Jaren Jackson Jr.") == "jarenjackson"

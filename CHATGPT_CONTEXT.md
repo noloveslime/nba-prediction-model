@@ -123,7 +123,8 @@ and ~25% of games finish within 5; the best public models also sit at 68–69% /
 - Injuries: official NBA injury report PDFs, 3,404 parsed snapshots committed in `data/injuries/`.
 - Feature files: `data/processed/features_pregame.parquet` (v1) and `features_pregame_v2.parquet` (v1 + RAPM/matchup).
 - Blocked from the cloud: stats.nba.com, cdn.nba.com, PBP Stats. Basketball Reference not used (scraping terms).
-- Missing: minutes restrictions, confirmed pregame lineups, stint-level play-by-play RAPM and clutch splits.
+- Stints from 2025-26/2026-27 play-by-play (older seasons not downloaded by rule); Rotowire lineups live only.
+- Missing: minutes restrictions (no free source; proxied by return-from-injury factors); historical confirmed lineups.
 
 ## Daily operation (scheduled tasks, Eastern Time)
 

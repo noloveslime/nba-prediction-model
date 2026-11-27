@@ -22,7 +22,9 @@ Rebuilding historical feature matrices (only for research; ~7 min each):
 
 ## Automation (scheduled tasks, America/New_York)
 - 07:43 daily — `daily --mode morning` (update, injuries, external capture, predictions, settle, leaderboards)
-- 12:13 and 18:13 daily, 20:43 daily — `daily --mode pregame` (new injury report / availability, re-predict untipped games)
+- :13 at 12, 15, 18, 19, 20, 21 and :43 at 18, 19, 20, 21 — `daily --mode pregame`. Each run exits ("SKIP") unless a game
+  tips within 100 minutes, so every evening tip gets a refresh 30–60 minutes before (new injury report, Rotowire
+  lineups, external forecasts; re-predicts untipped games with v1 + all challengers). Every run rebuilds stints.
 Each run commits `logs/`, `reports/daily/`, `data/injuries/` and pushes to `claude/confident-davinci-hywfau`.
 
 ## Current state
