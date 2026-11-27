@@ -78,8 +78,18 @@ def player_box(seasons=SEASONS, refresh=False) -> pd.DataFrame:
     return p.drop_duplicates(["game_id", "athlete_id"])
 
 
+def repair(t, p):
+    """Fill missing team turnovers from player box sums (documented in DATA_QUALITY.md)."""
+    miss = t.tov.isna()
+    if miss.any():
+        s = p.groupby(["game_id", "team_id"]).tov.sum()
+        t.loc[miss, "tov"] = [s.get((gi, ti), np.nan) for gi, ti in zip(t.game_id[miss], t.team_id[miss])]
+    return t
+
+
 def build_all(refresh=False):
     g, t, p = games(refresh=refresh), team_box(refresh=refresh), player_box(refresh=refresh)
+    t = repair(t, p)
     g.to_parquet(PROC / "games.parquet"); t.to_parquet(PROC / "team_box.parquet"); p.to_parquet(PROC / "player_box.parquet")
     return g, t, p
 
@@ -91,6 +101,7 @@ def quality_report(g, t, p) -> dict:
     tb_games = t.groupby("game_id").size()
     r["final_games_missing_team_box"] = int((~fin.game_id.isin(tb_games.index)).sum())
     r["team_box_not_2_rows"] = int((tb_games != 2).sum())
+    r["team_box_core_nan"] = int(t[["fga", "fgm", "fta", "oreb", "dreb", "tov", "pts"]].isna().any(axis=1).sum())
     pb_games = p.game_id.unique()
     r["final_games_missing_player_box"] = int((~fin.game_id.isin(pb_games)).sum())
     m = t.merge(g[["game_id", "home_id", "home_score", "away_score"]], on="game_id")

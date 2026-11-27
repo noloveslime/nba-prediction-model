@@ -91,6 +91,7 @@ def adjusted_ratings(hist: pd.DataFrame, asof: pd.Timestamp, lam=8.0, days=400):
     """Weighted ridge: ortg_ij = mu + hca*home + o_i - d_j (one row per team-game).
     Exponential time decay. Returns DataFrame team_id -> adj_o, adj_d, adj_net, adj_pace."""
     h = hist[hist.tip > asof - pd.Timedelta(days=days)]
+    h = h[np.isfinite(h.ortg) & np.isfinite(h.pace)]   # one bad box row must not poison the solve
     if len(h) < 60:
         return pd.DataFrame(columns=["adj_o", "adj_d", "adj_net", "adj_pace"])
     teams = np.unique(np.r_[h.team_id.values, h.opp_id.values])

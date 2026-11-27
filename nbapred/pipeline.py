@@ -36,6 +36,7 @@ def update(days_back=7, verbose=True):
     if new_t:
         tb = pd.concat([tb] + new_t, ignore_index=True).drop_duplicates(["game_id", "team_id"], keep="first")
         pb = pd.concat([pb] + new_p, ignore_index=True).drop_duplicates(["game_id", "athlete_id"], keep="first")
+    tb = build.repair(tb, pb)
     g.to_parquet(PROC / "games.parquet"); tb.to_parquet(PROC / "team_box.parquet"); pb.to_parquet(PROC / "player_box.parquet")
     q = build.quality_report(g, tb, pb)
     if verbose:

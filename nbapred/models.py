@@ -44,8 +44,8 @@ def _lin(alpha=10.0):
 class MarginTotalModel:
     """Ridge (or LightGBM) for margin and total; Normal for win prob."""
 
-    def __init__(self, groups, kind="ridge", alpha=10.0, name=None, var_from_avail=True):
-        self.groups, self.kind, self.alpha = list(groups), kind, alpha
+    def __init__(self, groups, kind="ridge", alpha=10.0, name=None, var_from_avail=True, sigma_mode="resid"):
+        self.groups, self.kind, self.alpha, self.sigma_mode = list(groups), kind, alpha, sigma_mode
         self.name = name or f"{kind}:{'+'.join(groups)}"
         self.var_from_avail = var_from_avail
 
@@ -66,6 +66,13 @@ class MarginTotalModel:
             rm = rm * 1.15
         self.sig_m, self.sig_t = float(rm.std()), float(rt.std())
         self.rho = float(np.corrcoef(rm, rt)[0, 1])
+        if self.sigma_mode == "mle":   # sigma maximizing win/loss likelihood of in-sample margins
+            mu = self.m.predict(df[self.cols]); y = df.home_win.values
+            grid = np.linspace(8, 20, 49)
+            ll = [np.mean(y * np.log(norm.cdf(mu / s_)) + (1 - y) * np.log(1 - norm.cdf(mu / s_))) for s_ in grid]
+            self.sig_win = float(grid[int(np.argmax(ll))])
+        else:
+            self.sig_win = self.sig_m
         if "d_str_exp" in df and df.d_str_exp.notna().sum() > 100:
             ok = df.d_str_exp.notna()
             self.b_str = float(np.polyfit(df.d_str_exp[ok], df.margin[ok], 1)[0])
@@ -75,13 +82,14 @@ class MarginTotalModel:
 
     def predict(self, df):
         mu = self.m.predict(df[self.cols]); tot = self.t.predict(df[self.tcols])
-        sig = np.full(len(df), self.sig_m)
+        sig = np.full(len(df), getattr(self, "sig_win", self.sig_m))
         if self.var_from_avail and "h_str_sd" in df:
             # margin points per unit of rotation strength (fitted in fit()) times scenario SD
             extra = (df.h_str_sd.fillna(0) ** 2 + df.a_str_sd.fillna(0) ** 2).values * self.b_str ** 2
             sig = np.sqrt(sig ** 2 + extra)
         p = norm.cdf(mu / sig)
-        return pd.DataFrame({"margin": mu, "total": tot, "p_home": p, "sig_m": sig, "sig_t": self.sig_t}, index=df.index)
+        sig_pi = np.sqrt(self.sig_m ** 2 + (sig ** 2 - getattr(self, "sig_win", self.sig_m) ** 2))  # interval width uses residual sigma
+        return pd.DataFrame({"margin": mu, "total": tot, "p_home": p, "sig_m": sig_pi, "sig_t": self.sig_t}, index=df.index)
 
 
 class EloModel:
