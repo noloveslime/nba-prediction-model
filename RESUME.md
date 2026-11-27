@@ -21,6 +21,9 @@ Rebuilding historical feature matrices (only for research; ~7 min each):
 | `python -m nbapred daily --mode morning|pregame` | what the scheduled tasks run |
 
 ## Automation (scheduled tasks, America/New_York)
+Scheduled tasks fire into a persistent runner session ("NBA scheduled runner", session_015A8voXVywx8kweWiHRW79L)
+that has this repo attached with push access. Fresh scheduled sessions cannot clone this private repo unless it is
+added under Repositories in the cloud environment's settings (6:13 PM ET run on 2026-11-27 failed for that reason).
 - 07:43 daily — `daily --mode morning` (update, injuries, external capture, predictions, settle, leaderboards)
 - :13 at 12, 15, 18, 19, 20, 21 and :43 at 18, 19, 20, 21 — `daily --mode pregame`. Each run exits ("SKIP") unless a game
   tips within 100 minutes, so every evening tip gets a refresh 30–60 minutes before (new injury report, Rotowire
