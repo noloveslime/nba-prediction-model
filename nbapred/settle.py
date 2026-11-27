@@ -31,6 +31,16 @@ def entries(horizon="latest"):
             x = p[["game_id", "date", col] + ([hp, ap] if hp else [])].rename(columns={col: "p_home", hp: "home_pts", ap: "away_pts"} if hp else {col: "p_home"})
             x = x.dropna(subset=["p_home"]); x["source"] = src; x["cls"] = "ours" if src == "our_model" else "derived"
             out.append(x)
+    chp = LOGS / "challengers"
+    crow = [json.loads(l) for f in sorted(chp.glob("*.jsonl")) for l in open(f)] if chp.exists() else []
+    if crow:
+        c = pd.DataFrame(crow)
+        c["pred_ts"] = pd.to_datetime(c.pred_ts, utc=True); c["tip"] = pd.to_datetime(c.tip, utc=True)
+        c = c[c.pred_ts < c.tip].sort_values("pred_ts")
+        c = c.groupby(["model_version", "game_id"]).tail(1) if horizon == "latest" else c.groupby(["model_version", "game_id"]).head(1)
+        c["home_pts"] = (c.total + c.margin) / 2; c["away_pts"] = (c.total - c.margin) / 2
+        c["source"] = "challenger:" + c.model_version.str.split("@").str[0]; c["cls"] = "ours"
+        out.append(c[["game_id", "date", "p_home", "home_pts", "away_pts", "source", "cls"]])
     e = X.load_external()
     if len(e):
         e = e.assign(source=e.provider)[["game_id", "date", "p_home", "home_pts", "away_pts", "source", "cls"]]
