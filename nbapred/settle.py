@@ -55,17 +55,20 @@ def entries(horizon="latest"):
 def leaderboard(d, common=True):
     if d.empty:
         return d
-    if common:   # identical games for every source in the table
-        n_src = d.source.nunique()
-        ok = d.groupby("game_id").source.nunique()
-        games = ok[ok == n_src].index
-        d = d[d.game_id.isin(games)] if len(games) else d
+    d = d.copy(); d["games_basis"] = "own"
+    if common:   # identical games for every high-coverage source; sparse providers scored on their own games (n shown)
+        cov = d.groupby("source").game_id.nunique()
+        core = cov[cov >= 0.8 * cov.max()].index
+        ok = d[d.source.isin(core)].groupby("game_id").source.nunique()
+        games = ok[ok == len(core)].index
+        keep = ~d.source.isin(core) | d.game_id.isin(games)
+        d = d[keep]; d.loc[d.source.isin(core), "games_basis"] = "common"
     p = d.p_home.clip(1e-6, 1 - 1e-6)
     d = d.assign(correct=((p > .5) == d.home_win).astype(int), brier=(p - d.home_win) ** 2,
                  ll=-(d.home_win * np.log(p) + (1 - d.home_win) * np.log(1 - p)),
                  margin_ae=((d.home_pts - d.away_pts) - (d.home_score - d.away_score)).abs(),
                  total_ae=((d.home_pts + d.away_pts) - (d.home_score + d.away_score)).abs())
-    b = d.groupby("source").agg(n=("correct", "size"), acc=("correct", "mean"), brier=("brier", "mean"), logloss=("ll", "mean"),
+    b = d.groupby("source").agg(basis=("games_basis", "first"), n=("correct", "size"), acc=("correct", "mean"), brier=("brier", "mean"), logloss=("ll", "mean"),
                                 margin_mae=("margin_ae", "mean"), total_mae=("total_ae", "mean"))
     return b.sort_values("logloss")
 
