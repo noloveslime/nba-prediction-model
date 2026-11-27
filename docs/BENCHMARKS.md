@@ -7,3 +7,6 @@
   68.5% / LL .5757 (n 270).
 - Prospective, verified pregame comparisons for all providers accumulate in `logs/external/` and
   `logs/leaderboards/LEADERBOARD.md` from 2026-11-27.
+
+- Identical-game benchmark, 2025-26 (n 1,322, provider values are retrospective archives): v1 67.6% / LL .5905;
+  ESPN BPI 68.6% / .5901; Dunks & Threes 68.8% / .5873; BPI+D&T consensus 69.0% / .5861; 50/50 blend .5860.

@@ -24,9 +24,9 @@ def preflight():
 
 
 def log_challengers(date, feats_out):
+    _, feats, inj_ts = predict.features_live(date)
     for f in sorted((MODELS / "challengers").glob("*.pkl")):
         ch = pickle.load(open(f, "rb"))
-        _, feats, inj_ts = predict.features_live(date)
         pr = ch["model"].predict(feats)
         now = pd.Timestamp.now(tz="UTC")
         with open(CH_DIR / f"{date[:7]}.jsonl", "a") as fh:

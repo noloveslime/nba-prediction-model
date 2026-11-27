@@ -44,19 +44,21 @@ against results.
   (Out 0, Doubtful .15, Questionable .5, Probable .92, Available 1, unlisted .98); 300 Monte-Carlo availability
   scenarios per team give expected rotation strength, its spread, missing strength, projected starters, lineup
   continuity, bench strength, returning and new players.
-- Challenger logged daily: `ridge_all_a1000` (all feature groups).
+- Challengers logged daily: `ridge_all_a1000` (all groups) and **v2** `ridge_pars_rapm30_a1000` (v1 + game-level
+  offensive/defensive RAPM, λ=30), which passed the retention rule on 2023-24 and 2024-25.
 
 ## Results (actual, from `experiments/experiments.jsonl`)
 
 | Evaluation | n | Acc | Brier | Log loss | Team MAE | Total MAE | Margin MAE |
 |---|---|---|---|---|---|---|---|
 | Validation 2024-25, walk-forward | 1,321 | 67.8% | .2054 | .5960 | 9.17 | 14.55 | 10.93 |
-| Holdout 2025-26, single run* | 1,322 | 66.6% | .2052 | .5963 | 9.71 | 15.55 | 11.41 |
+| Holdout 2025-26, original run* | 1,322 | 66.6% | .2052 | .5963 | 9.71 | 15.55 | 11.41 |
+| Holdout 2025-26, corrected re-score (same frozen config) | 1,322 | 67.6% | .2029 | .5905 | 9.48 | 14.98 | 11.28 |
 | Exploratory 2026-27 (to Nov 25), frozen v1 | 270 | 68.1% | .2058 | .5960 | 9.62 | 14.97 | 11.17 |
 | ESPN BPI, same 270 games (retrospective archive) | 270 | 68.5% | .1967 | .5757 | 9.59 | 14.99 | 10.98 |
 
 \* After the holdout run, a bug was found: one missing team-turnover value nulled opponent-adjusted ratings for 77% of
-2025-26 games. It is fixed; the frozen config is unchanged. A corrected holdout re-score was not run (owner decision).
+2025-26 games. It is fixed; the frozen config is unchanged. The owner-authorized corrected re-score is the official figure; both are kept.
 
 ## Research already done (do not repeat without new data or a materially different method)
 
@@ -71,6 +73,7 @@ against results.
 ## External providers (benchmarks only; `SOURCE_REGISTRY.md`)
 
 - Independent (counted in consensus): ESPN BPI, The Forecast Card, PodiumOracle.
+- Also independent: Dunks & Threes (EPM; live values often hidden until near tip).
 - Undisclosed methodology (tracked, not in consensus): DRatings, Dimers, StatVector.
 - No NBA game forecasts found: Probable Stats, The Margin Analytics, The Lab Analytics, TipoffStatus.
 - Output categories: our model, external independent consensus, fixed 50/50 blend, optimized blend (disabled).
@@ -108,8 +111,8 @@ Display: games ranked by win probability; colors green ≥80%, blue 65–79.9%, 
 ## What's next
 
 1. Let prospective results accumulate (first settlement 2026-11-28 morning run).
-2. Adjusted plus-minus (RAPM) from hoopR play-by-play substitution stints; clutch splits from pbp.
-3. Decide on a labelled corrected re-score of the 2025-26 holdout.
+2. Stint-level RAPM from 2025-26/2026-27 play-by-play (evaluate prospectively only); clutch splits.
+3. Research limits: new data only for 2025-26 and 2026-27; no tuning on the 2025-26 holdout or examined 2026-27 games.
 4. Optimized blend only after ≥600 verified pregame common games.
 
 ## Where to look

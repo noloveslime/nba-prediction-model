@@ -29,9 +29,14 @@ does not take betting markets as input. Unknown ⇒ *undisclosed* (never counted
 | ESPN BPI (`espn_bpi`) | yes, all games | yes | yes (expected pts) | archive via API (retrospective) | independent | BPI is ESPN's efficiency/injury-adjusted power index |
 | The Forecast Card (`forecastcard`) | yes | yes | yes | "Model record" page | independent | /about: team pace/ORtg/DRtg from all games, official injury report, B2B; market shown only as comparison |
 | PodiumOracle (`podiumoracle`) | yes | yes | no | "Track record" page | independent | states rating model fit only on past results; market only as comparison |
+| Dunks & Threes (`dunksandthrees`) | yes | yes | yes | archive by date (retrospective; `update_dt` can be at/after tip) | independent | EPM player-impact model using game-day availability (stated on site); live values often hidden until near tip |
 | DRatings (`dratings`) | yes | yes | yes | not verified | undisclosed | Donchess Inference Index; market use not verified |
 | Dimers (`dimers`) | yes | yes | not on schedule page | not verified | undisclosed | betting product; methodology not published |
 | StatVector (`statvector`) | yes | yes | model line + total (scores derived) | claims error stats on page | undisclosed | methodology page 404 |
+| Massey Ratings, The Prediction Tracker | yes (computer ratings, tracked records) | — | — | yes (Prediction Tracker) | independent (computer ratings) | **Blocked**: Cloudflare JS challenge from the container |
+| TeamRankings | yes | yes | — | — | undisclosed | predictions page reachable, method not disclosed; not parsed |
+| inpredictable | pregame "Precap" | — | — | — | market_assisted | built from betting markets |
+| DARKO (darko.app) | player projections | — | — | — | n/a | host unreachable (timeout) |
 | PropSims | yes (games/props) | not parsed | — | — | undisclosed | not yet parsed |
 | Probable Stats, The Margin Analytics, The Lab Analytics, TipoffStatus | **no NBA game forecasts found** on site (2026-11-27) | — | — | — | n/a | |
 | FiveThirtyEight NBA | discontinued (2023) | — | — | — | n/a | |

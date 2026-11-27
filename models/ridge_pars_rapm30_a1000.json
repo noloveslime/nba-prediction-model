@@ -1,0 +1,28 @@
+{
+ "config": {
+  "name": "ridge_pars_rapm30_a1000",
+  "kind": "ridge",
+  "alpha": 1000.0,
+  "groups": [
+   "elo",
+   "eff",
+   "season",
+   "rest",
+   "players",
+   "sos",
+   "context",
+   "rapm30"
+  ]
+ },
+ "label": "challenger-v2-train2023_24-2025_26",
+ "train_seasons": [
+  2024,
+  2025,
+  2026
+ ],
+ "train_n": 3962,
+ "train_last_date": "2026-06-13",
+ "frozen_at": "2026-11-27T22:13:02+00:00",
+ "opt_blend_w": null,
+ "version": "ridge_pars_rapm30_a1000@challenger-v2-train2023_24-2025_26-23450077"
+}

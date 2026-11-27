@@ -26,7 +26,16 @@ GROUPS = {
               "d_szn_fb100", "d_szn_opp_fb100", "d_szn_bench_pts"],
     "context": ["neutral", "playoffs", "playin", "nba_cup", "season_stage"],
     "consistency": ["d_margin_sd20", "d_close_win_pct", "h_ot_rate", "a_ot_rate"],
+    # v2 groups
+    "rapm10": ["d_rp_o_10_exp", "d_rp_d_10_exp", "h_rp_o_10_sd", "a_rp_o_10_sd"],
+    "rapm30": ["d_rp_o_30_exp", "d_rp_d_30_exp", "d_starters_rapm", "d_bench_rapm", "d_rapm_top2_avail"],
+    "rapm100": ["d_rp_o_100_exp", "d_rp_d_100_exp"],
+    "rapm_missing": ["d_rp_o_30_full", "d_rp_d_30_full"],
+    "matchup": ["d_m3", "d_mpaint", "d_mfb", "d_mtov", "exp_margin_poss"],
 }
+TOTAL_COLS_V2 = ["exp_total_poss", "h_exp_pts", "a_exp_pts", "exp_pace", "h_exp_ortg_rapm", "a_exp_ortg_rapm",
+                 "h_m3", "a_m3", "h_mpaint", "a_mpaint", "h_mfb", "a_mfb", "h_mtov", "a_mtov",
+                 "h_rp_o_30_exp", "a_rp_o_30_exp", "h_rp_d_30_exp", "a_rp_d_30_exp"]
 TOTAL_COLS = ["h_adj_pace", "a_adj_pace", "h_adj_o", "a_adj_o", "h_adj_d", "a_adj_d", "h_szn_pace", "a_szn_pace",
               "h_r10_pace", "a_r10_pace", "h_szn_pts", "a_szn_pts", "h_szn_opp_pts", "a_szn_opp_pts",
               "h_r10_ortg", "a_r10_ortg", "h_r10_drtg", "a_r10_drtg", "h_str_exp", "a_str_exp", "season_stage",
@@ -44,8 +53,10 @@ def _lin(alpha=10.0):
 class MarginTotalModel:
     """Ridge (or LightGBM) for margin and total; Normal for win prob."""
 
-    def __init__(self, groups, kind="ridge", alpha=10.0, name=None, var_from_avail=True, sigma_mode="resid"):
+    def __init__(self, groups, kind="ridge", alpha=10.0, name=None, var_from_avail=True, sigma_mode="resid",
+                 total_cols=None, total_alpha=10.0):
         self.groups, self.kind, self.alpha, self.sigma_mode = list(groups), kind, alpha, sigma_mode
+        self.total_cols, self.total_alpha = total_cols, total_alpha
         self.name = name or f"{kind}:{'+'.join(groups)}"
         self.var_from_avail = var_from_avail
 
@@ -58,9 +69,9 @@ class MarginTotalModel:
 
     def fit(self, df):
         self.cols = [c for c in cols_for(self.groups) if c in df]
-        self.tcols = [c for c in TOTAL_COLS if c in df]
+        self.tcols = [c for c in (getattr(self, "total_cols", None) or TOTAL_COLS) if c in df]
         self.m = self._est().fit(df[self.cols], df.margin)
-        self.t = _lin(10.0).fit(df[self.tcols], df.total)
+        self.t = _lin(getattr(self, "total_alpha", 10.0)).fit(df[self.tcols], df.total)
         rm = df.margin - self.m.predict(df[self.cols]); rt = df.total - self.t.predict(df[self.tcols])
         if self.kind != "ridge":  # in-sample residuals of trees are optimistic: inflate
             rm = rm * 1.15

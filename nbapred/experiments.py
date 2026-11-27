@@ -56,9 +56,12 @@ def walk_forward(model_fn, df, test_season, refit="MS"):
     out = []
     for _, chunk in te.groupby(te.tip.dt.tz_convert("America/New_York").dt.to_period("M")):
         train = df[(df.tip < chunk.tip.min()) & (df.season >= 2024)]
+        if len(train) < 250:      # dev season: skip months without enough prior games
+            continue
         m = model_fn().fit(train)
         out.append(m.predict(chunk))
-    return te, pd.concat(out).loc[te.index]
+    pr = pd.concat(out)
+    return te.loc[pr.index], pr
 
 
 def compare_wf(model_fns, df, test_season, tag, kind, ref=0):

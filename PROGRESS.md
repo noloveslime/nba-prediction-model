@@ -1,5 +1,13 @@
 # PROGRESS (append newest at top)
 
+## 2026-11-27 (v2 round)
+- Corrected 2025-26 holdout re-score (owner-authorized): 67.6% / LL .5905; original run preserved in HOLDOUT_LOCK.json.
+- Game-level O/D RAPM + matchup + possession-level features added (additive; v1 inputs verified unchanged by test).
+- v2 challenger frozen: `ridge_pars_rapm30_a1000@challenger-v2-train2023_24-2025_26-23450077` (prospective 600-game test).
+- Matchup and totals experiments stopped (no meaningful benefit). Root-cause analysis logged (V2-E3).
+- New provider: Dunks & Threes (independent, EPM). Massey/Prediction Tracker blocked by Cloudflare.
+- Next: stint-level RAPM from 2025-26/2026-27 play-by-play (prospective-only evaluation).
+
 ## 2026-11-27 (later)
 - Injury backfill complete (3,404 snapshots). Feature matrices rebuilt after NaN-turnover fix.
 - Model selected on 2024-25 (parsimonious ridge), holdout 2025-26 run once (see EXPERIMENT_LOG caveat).

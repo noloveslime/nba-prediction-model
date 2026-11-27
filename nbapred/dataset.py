@@ -38,7 +38,7 @@ def inj_for_game(lk, gm, kind):
     return x
 
 
-def build(kind="pregame", seasons=None, verbose=True):
+def build(kind="pregame", seasons=None, verbose=True, tag=""):
     g, tb, pb = load_tables()
     tg = F.team_games(g, tb, pb)
     pt = F.player_table(pb, g)
@@ -64,5 +64,5 @@ def build(kind="pregame", seasons=None, verbose=True):
     if verbose:
         print(f"built {len(f)} rows in {time.time()-t0:.0f}s")
     keep = [c for c in f.columns if not c.endswith("__injuries")]
-    f[keep].to_parquet(PROC / f"features_{kind}.parquet")
+    f[keep].to_parquet(PROC / f"features_{kind}{tag}.parquet")
     return f[keep]

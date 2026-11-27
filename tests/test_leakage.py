@@ -60,3 +60,15 @@ def test_no_postgame_columns_in_model_inputs():
     banned = ("home_score", "away_score", "margin", "total", "home_win", "periods", "ot")
     for c in M.cols_for(list(M.GROUPS)) + M.TOTAL_COLS:
         assert c not in banned
+
+
+def test_v2_additions_do_not_change_v1_features(tables):
+    """Frozen v1 must see identical inputs whether or not RAPM/matchup (v2) features are computed."""
+    from nbapred import models as M
+    g, tb, pb = tables
+    tg = F.team_games(g, tb, pb); pt = F.player_table(pb, g); elo, _ = F.elo_history(g)
+    slate = g[g.game_date == DATE]
+    a = F.features_for_slate(slate, tg, pt, elo, None, DATE, with_rapm=False).set_index("game_id")
+    b = F.features_for_slate(slate, tg, pt, elo, None, DATE, with_rapm=True).set_index("game_id")
+    cols = [c for c in M.cols_for(["elo", "eff", "season", "rest", "players", "sos", "context"]) + M.TOTAL_COLS if c in a]
+    pd.testing.assert_frame_equal(a[cols], b[cols], check_dtype=False)

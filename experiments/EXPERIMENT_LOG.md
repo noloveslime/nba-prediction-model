@@ -20,7 +20,27 @@ features; ensembles did not beat their best member; retain a feature group only 
 | E9 | Exploratory 2026-27 (270 games), frozen v1 (fit 2023-24..2025-26) vs ESPN BPI retrospective archive | v1 68.1%, LL .5960, Brier .2058, margin MAE 11.17, total MAE 14.97; BPI 68.5%, LL .5757; v1−BPI dLL +.0203 [−.0012, +.0407] (n.s.); challenger ridge-all .6010; Elo .6166 | BPI is the benchmark to beat |
 | E10 | Blend weight research (2024-25, ours vs BPI archive) | ours LL .5960, BPI .5985, 50/50 .5918, best w(ours)=0.55 → .5915 | 50/50 ≈ optimal; optimized blend NOT deployed until ≥600 prospective common games |
 
-**Holdout caveat (important).** After the single holdout run, a data bug was found: one missing team-turnover
+| HOLDOUT-corrected | 2025-26 re-score, owner-authorized, original frozen config, corrected features (original kept in lock) | 67.6%, LL .5905, Brier .2029, ECE .023, team MAE 9.48, total MAE 14.98, margin MAE 11.28, PI cov 88.1/88.0%; vs Elo dLL −.0131 [−.0225, −.0036]; vs Elo+eff −.0107 [−.0191, −.0027]. Thresholds ≥60: 75.3% (n 855), ≥65: 78.4% (671), ≥70: 82.4% (482), ≥75: 84.3% (324), ≥80: 88.2% (178), ≥85: 93.2% (88), ≥90: 96.0% (25) | official corrected figure |
+
+## v2 research (2026-11-27, development data only: dev 2023-24 = A, validation 2024-25 = B; no new 2023-24/2024-25 downloads)
+Retention rule (pre-registered, from the NCAA project): keep a group only if log loss improves on A and B and B's
+date-blocked 95% CI is entirely below 0.
+
+| ID | Question | A (2023-24) dLL vs v1 | B (2024-25) dLL vs v1 | Decision |
+|---|---|---|---|---|
+| V2-E1 | + game-level O/D RAPM (λ=30; rotation-strength via same availability scenarios, starters/bench RAPM, top-2 availability) | −.0030 [−.0051, −.0010] | −.0021 [−.0038, −.0002]; acc 68.2%, margin MAE 10.88 | **kept → challenger v2** |
+| V2-E1 | RAPM λ=10 / λ=100 | −.0013 / −.0017 | −.0012 (CI to +.0001) / −.0007 (n.s.) | dropped |
+| V2-E1 | + matchup (3PT/paint/transition/turnover interactions, possession-level expected margin) | −.0011 [−.0021, −.0001] | +.0007 (n.s.) | dropped |
+| V2-E1 | RAPM replacing box-score player ratings | +.0059 (n.s.) | +.0062 [+.0006, +.0118] | rejected |
+| V2-E2 | Totals with possession-level expected points / RAPM / matchup inputs | best −0.11 pts MAE (n.s.) | best −0.03 pts (n.s.) | stopped: no meaningful benefit |
+| V2-E3 | Root cause of misses (B, v1+RAPM walk-forward) | — | close games (final ≤5) 56.9% (n 332) vs 72.0%; playoffs 59.5%; unreported absences (≥20-min player sat, not on report) 66.2% vs 69.1%, present in 32% of confident (≥65%) upsets; 60–70% band hits 62.3% vs mean p 64.8%; residual margin SD 14.0 | late-scratch info is the actionable gap → pregame refreshes |
+| V2-E4 | Providers vs v1 on identical games (retrospective archives, reporting only) | 2025-26 (n 1322): v1 LL .5905 / 67.6%; BPI .5901 / 68.6%; Dunks&Threes .5873 / 68.8%; consensus .5861; 50/50 blend .5860 (−.0044 [−.0079, −.0006] vs v1) | 2026-27 (n 270): v1 .5960; BPI .5757; D&T .5714 / 71.5%; consensus .5699 | blending helps; our model ≈ best public models on 2025-26 |
+
+Targets: 70–75% accuracy, total MAE < 14, margin MAE < 10 were **not reached** by any candidate. With a residual
+margin SD of ~14 points and ~25% of games decided by ≤5, the best public models (BPI, D&T) also sit at 68–69%
+over a full season and ~11.1 margin MAE / ~14.9 total MAE on 2025-26.
+
+**Holdout caveat (important, superseded by the corrected re-score above).** After the single holdout run, a data bug was found: one missing team-turnover
 value (ESPN game 401810169, 2025-26) made opponent-adjusted ratings NaN (median-imputed) for 77% of 2025-26
 games, so the holdout figure above understates the model with correct features. The bug is fixed
 (`build.repair`, finite-row filter in `adjusted_ratings`); the frozen configuration was not changed. A corrected

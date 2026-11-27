@@ -17,6 +17,7 @@ PROVIDERS = {
     "podiumoracle": {"class": "independent", "scores": False, "note": "States rating model fit only on past results; market used only as comparison"},
     "dratings":     {"class": "undisclosed", "scores": True,  "note": "Donchess Inference Index; inputs (incl. market) not verified"},
     "dimers":       {"class": "undisclosed", "scores": False, "note": "Simulation model, betting-oriented; methodology not published"},
+    "dunksandthrees": {"class": "independent", "scores": True, "note": "EPM player-impact model with game-day availability (stated on site); values often hidden until near tip"},
     "statvector":   {"class": "undisclosed", "scores": True,  "note": "Model line/total shown beside market; methodology page not found"},
 }
 EXT_DIR = LOGS / "external"; EXT_DIR.mkdir(parents=True, exist_ok=True)
@@ -122,8 +123,33 @@ def p_statvector(slate, date):
     return out
 
 
+def dt_games(date):
+    """Dunks & Threes embedded game data for a date -> list of dicts (home win_prob, projected scores)."""
+    t = _page(f"https://dunksandthrees.com/games?date={date}").decode("utf-8", "ignore")
+    out = []
+    for g in re.findall(r"\{game_id:\d+,win_prob:[^}]*\}", t):
+        d = {k: v.strip('"') for k, v in re.findall(r'(\w+):("[^"]*"|[^,{}]+)', g)}
+        out.append(d)
+    return out
+
+
+def p_dunksandthrees(slate, date):
+    from ..build import std_abbr
+    out = []
+    for d in dt_games(date):
+        if d.get("win_prob") in (None, "null"):
+            continue
+        m = slate[(slate.home == std_abbr(d["home_alias"])) & (slate.away == std_abbr(d["away_alias"]))]
+        if len(m):
+            f = lambda k: None if d.get(k) in (None, "null") else float(d[k])
+            out.append(dict(game_id=int(m.game_id.iloc[0]), p_home=f("win_prob"), home_pts=f("p_home_score"),
+                            away_pts=f("p_away_score"), provider_ts=d.get("update_dt")))
+    return out
+
+
 PARSERS = {"espn_bpi": p_espn_bpi, "forecastcard": p_forecastcard, "podiumoracle": p_podiumoracle,
-           "dratings": p_dratings, "dimers": p_dimers, "statvector": p_statvector}
+           "dratings": p_dratings, "dimers": p_dimers, "statvector": p_statvector,
+           "dunksandthrees": p_dunksandthrees}
 
 
 def _last_hashes():
