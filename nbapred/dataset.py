@@ -44,7 +44,7 @@ def build(kind="pregame", seasons=None, verbose=True):
     pt = F.player_table(pb, g)
     elo_pre, _ = F.elo_history(g)
     lk = injury_lookup(kind) if kind != "none" else {}
-    target = g[(g.season_type != 1) & g.final]
+    target = g[(g.season_type != 1) & g.final & (g.season >= 2024)]
     if seasons:
         target = target[target.season.isin(seasons)]
     out, t0 = [], time.time()
@@ -60,6 +60,7 @@ def build(kind="pregame", seasons=None, verbose=True):
     f["home_win"] = (f.margin > 0).astype(int)
     f["ot"] = (f.periods > 4).astype(int)
     f["inj_kind"] = kind
+    f = f.copy()
     if verbose:
         print(f"built {len(f)} rows in {time.time()-t0:.0f}s")
     keep = [c for c in f.columns if not c.endswith("__injuries")]
