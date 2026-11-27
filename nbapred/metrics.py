@@ -37,11 +37,19 @@ def per_game_logloss(df, pred):
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 
-def paired_bootstrap(a, b, n=2000, seed=0):
-    """Mean difference a-b with 95% CI over games (a,b per-game losses). Negative = a better."""
+def paired_bootstrap(a, b, n=2000, seed=0, blocks=None):
+    """Mean difference a-b with 95% CI (a,b per-game losses). Negative = a better.
+    blocks: optional per-game block ids (e.g. game date) for a block bootstrap (same-day games are correlated)."""
     rng = np.random.default_rng(seed)
     d = np.asarray(a) - np.asarray(b)
-    bs = np.array([d[rng.integers(0, len(d), len(d))].mean() for _ in range(n)])
+    if blocks is None:
+        bs = np.array([d[rng.integers(0, len(d), len(d))].mean() for _ in range(n)])
+    else:
+        codes, uniq = pd.factorize(np.asarray(blocks))
+        sums = np.bincount(codes, weights=d); cnts = np.bincount(codes)
+        k = len(cnts)
+        idx = rng.integers(0, k, (n, k))
+        bs = sums[idx].sum(1) / cnts[idx].sum(1)
     return float(d.mean()), float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))
 
 

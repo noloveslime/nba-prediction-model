@@ -34,7 +34,7 @@ def compare(models, train, test, ref=0, tag="", kind=""):
         preds.append(p); s["model"] = m.name; res.append(s)
     base = per_game_logloss(test, preds[ref])
     for s, p in zip(res, preds):
-        d, lo, hi = paired_bootstrap(per_game_logloss(test, p), base)
+        d, lo, hi = paired_bootstrap(per_game_logloss(test, p), base, blocks=test.game_date.values)
         s.update(dll_vs_ref=d, dll_lo=lo, dll_hi=hi, ref=models[ref].name)
         log({"exp": tag, "features": kind, **{k: v for k, v in s.items()}})
     return pd.DataFrame(res), preds
@@ -68,7 +68,7 @@ def compare_wf(model_fns, df, test_season, tag, kind, ref=0):
         s = score(te, p); s["model"] = name; res.append(s); preds.append(p)
     base = per_game_logloss(te, preds[ref])
     for s, p in zip(res, preds):
-        d, lo, hi = paired_bootstrap(per_game_logloss(te, p), base)
+        d, lo, hi = paired_bootstrap(per_game_logloss(te, p), base, blocks=te.game_date.values)
         s.update(dll_vs_ref=d, dll_lo=lo, dll_hi=hi, ref=model_fns[ref][0])
         log({"exp": tag, "features": kind, "protocol": f"walk_forward_monthly:{test_season}", **s})
     return pd.DataFrame(res), preds, te

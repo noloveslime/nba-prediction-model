@@ -1,0 +1,31 @@
+{
+ "config": {
+  "name": "ridge_all_a1000",
+  "kind": "ridge",
+  "alpha": 1000.0,
+  "groups": [
+   "elo",
+   "eff",
+   "season",
+   "rolling",
+   "venue",
+   "sos",
+   "rest",
+   "players",
+   "style",
+   "context",
+   "consistency"
+  ]
+ },
+ "label": "challenger-train2023_24-2025_26",
+ "train_seasons": [
+  2024,
+  2025,
+  2026
+ ],
+ "train_n": 3962,
+ "train_last_date": "2026-06-13",
+ "frozen_at": "2026-11-27T21:47:22+00:00",
+ "opt_blend_w": null,
+ "version": "ridge_all_a1000@challenger-train2023_24-2025_26-c49e4750"
+}

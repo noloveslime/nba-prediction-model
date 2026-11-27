@@ -79,6 +79,11 @@ def cmd_compare(a):
     print(settle.leaderboard(d, common=not a.all_games).round(4).to_string())
 
 
+def cmd_daily(a):
+    from . import daily
+    daily.run(a.mode)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="nbapred")
     s = p.add_subparsers(dest="cmd", required=True)
@@ -98,6 +103,7 @@ def main(argv=None):
     cp = s.add_parser("compare", help="compare our model vs providers on common settled games")
     cp.add_argument("--start"); cp.add_argument("--end"); cp.add_argument("--horizon", default="latest", choices=["latest", "morning"])
     cp.add_argument("--all-games", action="store_true"); cp.set_defaults(f=cmd_compare)
+    dy = s.add_parser("daily", help="scheduled run (morning|pregame)"); dy.add_argument("--mode", default="morning", choices=["morning", "pregame"]); dy.set_defaults(f=cmd_daily)
     a = p.parse_args(argv)
     a.f(a)
 
