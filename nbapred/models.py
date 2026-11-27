@@ -33,6 +33,8 @@ GROUPS = {
     "rapm_missing": ["d_rp_o_30_full", "d_rp_d_30_full"],
     "matchup": ["d_m3", "d_mpaint", "d_mfb", "d_mtov", "exp_margin_poss"],
 }
+GROUPS["v3"] = ["d_v3_str_exp", "d_v3_str_missing", "d_v3_rgo_exp", "d_v3_rgd_exp", "d_v3_rso_exp", "d_v3_rsd_exp",
+                 "h_v3_rso_sd", "a_v3_rso_sd", "d_v3_return_min"]
 TOTAL_COLS_V2 = ["exp_total_poss", "h_exp_pts", "a_exp_pts", "exp_pace", "h_exp_ortg_rapm", "a_exp_ortg_rapm",
                  "h_m3", "a_m3", "h_mpaint", "a_mpaint", "h_mfb", "a_mfb", "h_mtov", "a_mtov",
                  "h_rp_o_30_exp", "a_rp_o_30_exp", "h_rp_d_30_exp", "a_rp_d_30_exp"]

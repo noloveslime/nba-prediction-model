@@ -159,6 +159,51 @@ def rapm(pt_hist: pd.DataFrame, tg_hist: pd.DataFrame, asof: pd.Timestamp, days=
     return pd.DataFrame(out, index=players)
 
 
+# ------------------------------------------------------------------ v3: stint-level RAPM (2025-26+ pbp only)
+SRAPM_LAMBDA = 3000.0   # pre-specified (possession-weighted ridge, literature range); not tuned on outcomes
+SRAPM_HL = 180.0
+_SCACHE = {}
+
+
+def _stint_matrix(stints):
+    key = id(stints)
+    if key in _SCACHE:
+        return _SCACHE[key]
+    from scipy import sparse
+    s = stints[stints.off_l.map(lambda x: len(set(x)) == 5) & stints.def_l.map(lambda x: len(set(x)) == 5) & (stints.poss > 0.05)]
+    s = s.reset_index(drop=True)
+    players = np.unique(np.concatenate([np.concatenate(s.off_l.values), np.concatenate(s.def_l.values)]))
+    pidx = {p: i for i, p in enumerate(players)}
+    P, n = len(players), len(s)
+    ro = np.repeat(np.arange(n), 5)
+    co = np.array([pidx[a] for l in s.off_l for a in l]); cd = np.array([pidx[a] for l in s.def_l for a in l]) + P
+    X = sparse.csr_matrix((np.r_[np.ones(5 * n), -np.ones(5 * n)], (np.r_[ro, ro], np.r_[co, cd])), shape=(n, 2 * P))
+    _SCACHE[key] = (s, X, players.astype(int))
+    return _SCACHE[key]
+
+
+def rapm_stint(stints, games_tip: pd.Series, asof: pd.Timestamp, days=500):
+    """O/D RAPM from stints (pts per 100 possessions), possession-weighted, time-decayed. -> athlete_id: so, sd."""
+    if stints is None or len(stints) == 0:
+        return pd.DataFrame()
+    s, X, players = _stint_matrix(stints)
+    tip = s.game_id.map(games_tip)
+    m = ((tip < asof) & (tip > asof - pd.Timedelta(days=days))).values
+    if m.sum() < 2000:
+        return pd.DataFrame()
+    Xm = X[m]; ss = s[m]
+    w = ss.poss.values * 0.5 ** ((asof - tip[m]).dt.total_seconds().values / 86400 / SRAPM_HL)
+    y = 100 * ss.pts.values / ss.poss.values
+    y = y - np.average(y, weights=w)
+    XtW = Xm.T.multiply(w).tocsr()
+    A = (XtW @ Xm).toarray() + SRAPM_LAMBDA * np.eye(Xm.shape[1])
+    beta = np.linalg.solve(A, XtW @ y)
+    P = len(players)
+    used = np.asarray(abs(Xm).sum(0)).ravel()
+    keep = (used[:P] + used[P:]) > 0
+    return pd.DataFrame({"so": beta[:P], "sd": beta[P:]}, index=players)[keep]
+
+
 # ------------------------------------------------------------------ player ratings / rotation
 def player_table(pb: pd.DataFrame, g: pd.DataFrame) -> pd.DataFrame:
     p = pb.merge(g[["game_id", "tip", "season", "game_date"]], on="game_id")
@@ -191,6 +236,14 @@ def player_ratings(pt_hist: pd.DataFrame, asof: pd.Timestamp, k_min=250.0):
     return a[["rating", "pm36", "usg", "team_id", "name_key", "name", "last_tip"]]
 
 
+# median minutes ratio vs pre-absence average, by games missed (2025-26 player logs; first/second/third game back)
+RETURN_FACTOR = [{"3-5": .874, "6-10": .811, "11+": .75}, {"3-5": .921, "6-10": .874, "11+": .85}, {"3-5": .933, "6-10": .949, "11+": .88}]
+
+
+def _gb(k):
+    return "3-5" if k <= 5 else "6-10" if k <= 10 else "11+"
+
+
 def rotation(pt_hist: pd.DataFrame, team_id: int, team_tips: list, ratings: pd.DataFrame, rp: pd.DataFrame = None):
     """Expected-minutes table for a team from its last 10 games (past only)."""
     last10 = team_tips[-10:]
@@ -212,6 +265,29 @@ def rotation(pt_hist: pd.DataFrame, team_id: int, team_tips: list, ratings: pd.D
     r["started_last"] = in_last.starter.reindex(r.index).fillna(False).astype(bool) if len(in_last) else False
     r["played_last"] = in_last.played.reindex(r.index).fillna(False).astype(bool) if len(in_last) else False
     r["missed_recent"] = 5 - h[h.tip.isin(team_tips[-5:]) & h.played].groupby("athlete_id").size().reindex(r.index).fillna(0)
+    # v3 expected minutes: decayed recent minutes x role x return-from-injury factor (2025-26 descriptive estimates)
+    wm = h[h.played].sort_values("tip").groupby("athlete_id")["min"].apply(
+        lambda x: float(np.average(x.tail(5).values, weights=0.7 ** np.arange(min(5, len(x)))[::-1])))
+    r["exp_min2"] = wm.reindex(r.index).fillna(0) * r.role
+    pos = {t: i for i, t in enumerate(last10)}
+    nT = len(last10)
+    fac = {}
+    for aid, x in h[h.played].groupby("athlete_id"):
+        idx = sorted(pos[t] for t in x.tip if t in pos)
+        k_missing = nT - 1 - idx[-1]                       # consecutive team games missed right now
+        j, gap = 0, 0
+        for a_, b_ in zip(idx[:-1][::-1], idx[1:][::-1]):  # most recent gap >= 3 within window
+            j += 1
+            if b_ - a_ - 1 >= 3:
+                gap = b_ - a_ - 1; break
+        f = 1.0
+        if k_missing >= 3:      # would be first game back
+            f = RETURN_FACTOR[0][_gb(k_missing)]
+        elif gap >= 3 and j <= 2:
+            f = RETURN_FACTOR[j][_gb(gap)]
+        fac[aid] = f
+    r["return_factor"] = pd.Series(fac).reindex(r.index).fillna(1.0)
+    r["exp_min2"] = r.exp_min2 * r.return_factor
     r = r.join(ratings[["rating", "usg", "name_key", "name", "last_tip"]])
     r["new_to_team"] = r.played < 10  # proxy for recent acquisition / call-up (within window)
     if rp is not None and len(rp):
@@ -252,7 +328,7 @@ def strength_scenarios(rot: pd.DataFrame, p: pd.Series, rng, nsim=NSIM):
     sims = strength(mask)
     out = dict(str_full=full, str_exp=float(sims.mean()), str_sd=float(sims.std()), str_missing=full - float(sims.mean()))
     # v2: RAPM-based rotation strength on the SAME scenario draws (does not alter v1 outputs)
-    for col in [c for c in rot.columns if c.startswith("rp_")]:
+    for col in [c for c in rot.columns if c.startswith("rp_") and c[3:5] in ("o_", "d_")]:
         rr = rot[col].fillna(0.0).values
 
         def st2(mk):
@@ -272,7 +348,41 @@ ROLL_COLS = ["net", "ortg", "drtg", "pace", "efg", "opp_efg", "ts", "tov_pct", "
              "fb100", "opp_fb100", "margin", "bench_pts", "pts", "opp_pts"]
 
 
-def _team_block(tid, abbr, game, tgh, adj, ratings, pt_hist, inj_team, rng, elo, rp=None):
+def v3_scenarios(rot, p, lineup=None, nsim=NSIM):
+    """v3 rotation strength: exp_min2 (+ live confirmed-starter / Rotowire-out adjustments), separate RNG stream."""
+    m2 = rot.exp_min2.values.copy(); pv = p.reindex(rot.index).values.copy()
+    if lineup:
+        for i, nk in enumerate(rot.name_key.values):
+            st = lineup.get(nk)
+            if st is None:
+                continue
+            if st.get("pct") == 0:
+                pv[i] = 0.0
+            if st.get("starter") and st.get("confirmed"):
+                m2[i] = max(m2[i], 28.0); pv[i] = max(pv[i], 0.97)
+    rng = np.random.default_rng(int(abs(hash(tuple(rot.index))) % 2**31))
+    mask = (rng.random((nsim, len(m2))) < pv).astype(float)
+    out = {}
+    cols = {"v3_str": ("rating", REPL, 240.0), "v3_rgo": ("rp_o_30", RAPM_REPL / 2, 48.0), "v3_rgd": ("rp_d_30", RAPM_REPL / 2, 48.0),
+            "v3_rso": ("rp_so", RAPM_REPL / 2, 48.0), "v3_rsd": ("rp_sd", RAPM_REPL / 2, 48.0)}
+    for k, (col, repl, den) in cols.items():
+        if col not in rot:
+            continue
+        rr = rot[col].fillna(0.0).values
+
+        def st(mk):
+            mm = m2 * mk
+            tot = mm.sum(axis=-1, keepdims=True)
+            mm = mm * np.minimum(240.0 / np.clip(tot, 1, None), 1.6)
+            fill = np.clip(240.0 - mm.sum(axis=-1), 0, None)
+            return ((mm * rr).sum(axis=-1) + fill * repl) / den
+        sm = st(mask); full = float(st(np.ones((1, len(m2))))[0])
+        out[f"{k}_exp"] = float(sm.mean()); out[f"{k}_sd"] = float(sm.std()); out[f"{k}_missing"] = full - float(sm.mean())
+    out["v3_return_min"] = float(((rot.return_factor < 1) * rot.exp_min2 * p.reindex(rot.index)).sum())
+    return out
+
+
+def _team_block(tid, abbr, game, tgh, adj, ratings, pt_hist, inj_team, rng, elo, rp=None, lineup=None):
     th = tgh[tgh.team_id == tid]
     cs = th[th.season == game.season]
     f = {}
@@ -326,6 +436,7 @@ def _team_block(tid, abbr, game, tgh, adj, ratings, pt_hist, inj_team, rng, elo,
     if len(rot):
         p = availability(rot, inj_team)
         f.update(strength_scenarios(rot, p, rng))
+        f.update(v3_scenarios(rot, p, lineup))
         top = rot.sort_values("rating", ascending=False).head(3)
         f["star_avail"] = float(p.reindex(top.index[:1]).iloc[0])
         f["top3_avail"] = float(p.reindex(top.index).mean())
@@ -358,7 +469,7 @@ def _team_block(tid, abbr, game, tgh, adj, ratings, pt_hist, inj_team, rng, elo,
 
 
 def features_for_slate(slate: pd.DataFrame, tg: pd.DataFrame, pt: pd.DataFrame, elo_pre: dict,
-                       inj: pd.DataFrame, cutoff_date: str, seed=0, with_rapm=True) -> pd.DataFrame:
+                       inj: pd.DataFrame, cutoff_date: str, seed=0, with_rapm=True, stints=None, lineups=None) -> pd.DataFrame:
     """slate: games of a single date. Uses only rows with game_date < cutoff_date."""
     tgh = tg[tg.game_date < cutoff_date]
     pth = pt[pt.game_date < cutoff_date]
@@ -366,6 +477,10 @@ def features_for_slate(slate: pd.DataFrame, tg: pd.DataFrame, pt: pd.DataFrame, 
     adj = adjusted_ratings(tgh, asof)
     ratings = player_ratings(pth, asof)
     rp = rapm(pth, tgh, asof) if with_rapm else None
+    if with_rapm and stints is not None:
+        sr = rapm_stint(stints, tg.drop_duplicates("game_id").set_index("game_id").tip, asof)
+        if len(sr):
+            rp = rp.join(sr, how="outer") if rp is not None and len(rp) else sr
     rows = []
     for gm in slate.itertuples(index=False):
         rng = np.random.default_rng(seed + int(gm.game_id) % 100000)
@@ -378,7 +493,8 @@ def features_for_slate(slate: pd.DataFrame, tg: pd.DataFrame, pt: pd.DataFrame, 
                 key = "".join(ch for ch in str(name).lower() if ch.isalnum())
                 it = inj_[inj_.team_key == key]
             e = elo_pre.get(gm.game_id, (1505, 1505))[0 if side == "h" else 1]
-            fb = _team_block(tid, abbr, gm, tgh, adj, ratings, pth, it, rng, e, rp)
+            lu = (lineups or {}).get(abbr)
+            fb = _team_block(tid, abbr, gm, tgh, adj, ratings, pth, it, rng, e, rp, lu)
             row.update({f"{side}_{k}": v for k, v in fb.items()})
         rows.append(row)
     f = pd.DataFrame(rows)

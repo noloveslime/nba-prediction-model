@@ -23,8 +23,8 @@ def preflight():
     return prod
 
 
-def log_challengers(date, feats_out):
-    _, feats, inj_ts = predict.features_live(date)
+def log_challengers(date, out):
+    feats = pd.DataFrame(list(out.feats)); inj_ts = pd.Timestamp(out.inj_report_ts.iloc[0]) if out.inj_report_ts.iloc[0] else None
     for f in sorted((MODELS / "challengers").glob("*.pkl")):
         ch = pickle.load(open(f, "rb"))
         pr = ch["model"].predict(feats)
@@ -61,11 +61,24 @@ def promotion_status():
     return "Prospective challenger test: " + " | ".join(out)
 
 
-def run(mode="morning"):
+def run(mode="morning", window_min=100):
     preflight()
     now = dt.datetime.now(ET)
     date = now.date().isoformat()
+    if mode == "pregame":   # only refresh when a game tips within the next `window_min` minutes (30-60 min pre-tip runs)
+        sb0 = predict._slate(date)
+        nowu = pd.Timestamp.now(tz="UTC")
+        soon = sb0[(sb0.tip > nowu) & (sb0.tip <= nowu + pd.Timedelta(minutes=window_min))] if len(sb0) else sb0
+        if soon.empty:
+            print(f"SKIP: no game tips within {window_min} minutes; nothing logged"); return
+        print(f"pregame window: {len(soon)} game(s) tip within {window_min} min")
     pipeline.update(days_back=4 if mode == "morning" else 2)
+    from . import pbp, features as F
+    g, tb, pb = [pd.read_parquet(ROOT / f"data/processed/{x}.parquet") for x in ("games", "team_box", "player_box")]
+    st = pbp.build_stints(pb[pb.game_id.isin(g[g.season >= 2026].game_id)], F.team_games(g, tb, pb))
+    st["off_l"] = st.off_l.map(list); st["def_l"] = st.def_l.map(list)
+    st.to_parquet(ROOT / "data/processed/stints.parquet")
+    print(f"stints rebuilt: {len(st)} ({st.game_id.nunique()} games)")
     if mode == "morning":
         g = pd.read_parquet(ROOT / "data/processed/games.parquet")
         print("injury snapshots (recent):", IB.run(g[g.final & (g.game_date >= (now.date() - dt.timedelta(days=3)).isoformat())], workers=4))
@@ -75,10 +88,10 @@ def run(mode="morning"):
     out = predict.predict_date(date, run_label=mode)
     if len(out):
         log_challengers(date, out)
-        txt = predict.render(out, use_color=False)
+        txt = predict.render_compare(out)
         hdr = f"# NBA predictions {date} ({mode} run {now.strftime('%H:%M ET')})\n\nModel `{out.model_version.iloc[0]}`; official injury report {out.inj_report_ts.iloc[0]}. Ranked by win probability.\n\n```\n"
         (REPORTS / f"{date}_{mode}_{now.strftime('%H%M')}.md").write_text(hdr + txt + "\n```\n")
-        print(predict.render(out, use_color=False))
+        print(txt)
         print(f"logged {int((out.tip > pd.Timestamp.now(tz='UTC')).sum())} pre-game predictions")
     else:
         print(f"No NBA games on {date}.")

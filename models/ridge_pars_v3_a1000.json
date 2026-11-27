@@ -1,0 +1,29 @@
+{
+ "config": {
+  "name": "ridge_pars_v3_a1000",
+  "kind": "ridge",
+  "alpha": 1000.0,
+  "groups": [
+   "elo",
+   "eff",
+   "season",
+   "rest",
+   "players",
+   "sos",
+   "context",
+   "rapm30",
+   "v3"
+  ],
+  "note": "pre-specified; trained on 2025-26 + 2026-27 to 2026-11-25; no outcome-based selection (holdout spent); prospective evaluation only"
+ },
+ "label": "challenger-v3-train2025_26-2026_27",
+ "train_seasons": [
+  2026,
+  2027
+ ],
+ "train_n": 1592,
+ "train_last_date": "2026-11-25",
+ "frozen_at": "2026-11-27T22:32:57+00:00",
+ "opt_blend_w": null,
+ "version": "ridge_pars_v3_a1000@challenger-v3-train2025_26-2026_27-a5ec5e97"
+}

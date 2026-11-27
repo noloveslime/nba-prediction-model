@@ -38,7 +38,7 @@ def inj_for_game(lk, gm, kind):
     return x
 
 
-def build(kind="pregame", seasons=None, verbose=True, tag=""):
+def build(kind="pregame", seasons=None, verbose=True, tag="", stints=None):
     g, tb, pb = load_tables()
     tg = F.team_games(g, tb, pb)
     pt = F.player_table(pb, g)
@@ -50,7 +50,7 @@ def build(kind="pregame", seasons=None, verbose=True, tag=""):
     out, t0 = [], time.time()
     for date, slate in target.groupby("game_date"):
         inj = {gm.game_id: inj_for_game(lk, gm, kind) for gm in slate.itertuples(index=False)}
-        out.append(F.features_for_slate(slate, tg, pt, elo_pre, inj, date))
+        out.append(F.features_for_slate(slate, tg, pt, elo_pre, inj, date, stints=stints))
     f = pd.concat(out, ignore_index=True)
     lab = g.set_index("game_id")[["season", "season_type", "game_date", "tip", "home", "away", "home_score",
                                    "away_score", "split", "periods"]]

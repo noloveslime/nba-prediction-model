@@ -31,7 +31,7 @@ def live_injuries(now_et):
     return ts, df
 
 
-def features_live(date, now_utc=None):
+def features_live(date, now_utc=None, log_lineups=True):
     """Exactly the historical feature function, with the latest official injury snapshot <= now."""
     now_utc = now_utc or pd.Timestamp.now(tz="UTC")
     g = pd.read_parquet(PROC / "games.parquet"); tb = pd.read_parquet(PROC / "team_box.parquet")
@@ -46,7 +46,11 @@ def features_live(date, now_utc=None):
     tg = F.team_games(g, tb, pb); pt = F.player_table(pb, g)
     elo_pre, _ = F.elo_history(g[g.game_date <= date])
     ts, inj = live_injuries(now_utc.tz_convert(ET).to_pydatetime())
-    feats = F.features_for_slate(slate, tg, pt, elo_pre, inj, date)
+    stp = PROC / "stints.parquet"
+    stints = pd.read_parquet(stp) if stp.exists() else None
+    from .ingest import lineups as LU
+    lus = LU.snapshot(date) if log_lineups else {}
+    feats = F.features_for_slate(slate, tg, pt, elo_pre, inj, date, stints=stints, lineups=lus)
     feats = feats.join(slate.set_index("game_id")[["season", "season_type", "tip", "home", "away"]], on="game_id")
     return slate, feats, ts
 
@@ -58,6 +62,11 @@ def predict_date(date, run_label="manual", log=True, now_utc=None):
         return pd.DataFrame()
     prod = load_production()
     pr = prod["model"].predict(feats).reset_index(drop=True)
+    import pickle
+    chal = {}
+    for f in sorted((MODELS / "challengers").glob("*.pkl")):
+        ch = pickle.load(open(f, "rb"))
+        chal[ch["version"]] = ch["model"].predict(feats).reset_index(drop=True)
     out = slate.set_index("game_id").loc[feats.game_id].reset_index()
     out["p_home"] = pr.p_home.values; out["margin_pred"] = pr.margin.values; out["total_pred"] = pr.total.values
     out["sig_m"] = pr.sig_m.values; out["sig_t"] = pr.sig_t.values
@@ -72,6 +81,15 @@ def predict_date(date, run_label="manual", log=True, now_utc=None):
     out["blend_p_home"] = np.where(out.ext_p_home.notna(), 0.5 * out.p_home + 0.5 * out.ext_p_home, np.nan)
     w = prod.get("opt_blend_w")
     out["opt_p_home"] = np.where(out.ext_p_home.notna() & (w is not None), (w or 0) * out.p_home + (1 - (w or 0)) * out.ext_p_home, np.nan)
+    for v, c in chal.items():
+        out[f"chal::{v}::p"] = c.p_home.values; out[f"chal::{v}::m"] = c.margin.values; out[f"chal::{v}::t"] = c.total.values
+    ext_all = ext[ext.game_id.isin(out.game_id)] if len(ext) else ext
+    for prov in ("espn_bpi", "dunksandthrees"):
+        e = ext_all[ext_all.provider == prov].set_index("game_id") if len(ext_all) else pd.DataFrame()
+        out[f"{prov}_p"] = out.game_id.map(e.p_home) if len(e) else np.nan
+        out[f"{prov}_hp"] = out.game_id.map(e.home_pts) if len(e) else np.nan
+        out[f"{prov}_ap"] = out.game_id.map(e.away_pts) if len(e) else np.nan
+    out["feats"] = [r for r in feats.to_dict("records")]
     out["pred_ts"] = now_utc.isoformat(timespec="seconds"); out["run"] = run_label
     out["model_version"] = prod["version"]; out["inj_report_ts"] = inj_ts.isoformat() if inj_ts else None
     if log:
@@ -141,5 +159,43 @@ def render(out, use_color=True):
         else:
             lines.append(f"  External consensus: {c('gray')}unavailable{c('end')}")
         lines.append(f"  Availability: {r.away}: {fmt_inj(r.away_inj)} | {r.home}: {fmt_inj(r.home_inj)}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def render_compare(out, newest=None):
+    """Plain-text table comparing all internal models and external sources; ranked by the newest model's winner prob."""
+    chs = sorted({c.split("::")[1] for c in out.columns if c.startswith("chal::")})
+    newest = newest or next((c for c in chs if "v3" in c), chs[-1] if chs else None)
+    key = f"chal::{newest}::p" if newest else "p_home"
+    o = out.assign(_rank=np.maximum(out[key], 1 - out[key])).sort_values("_rank", ascending=False)
+    short = lambda v: v.split("@")[0].replace("ridge_pars_rapm30_a1000", "v2").replace("ridge_all_a1000", "all-groups").replace("ridge_pars_v3_a1000", "v3")
+    lines = []
+    for r in o.itertuples(index=False):
+        d = r._asdict() if hasattr(r, "_asdict") else dict(zip(o.columns, r))
+        d = dict(zip(o.columns, r))
+        pn = d[key]; home_w = pn >= 0.5
+        win = d["home_name"] if home_w else d["away_name"]
+        pw = lambda p: (p if home_w else 1 - p) * 100 if p == p and p is not None else float("nan")
+        tip = d["tip"].tz_convert(ET).strftime("%I:%M %p ET")
+        lines.append(f"{d['away_name']} ({d['away_record']}, {d['away_ppg']:.1f} PPG) @ {d['home_name']} ({d['home_record']}, {d['home_ppg']:.1f} PPG) - {tip}")
+        lines.append(f"  Projected winner (newest model {short(newest) if newest else 'v1'}): {win}")
+        rows = [("v1 (production)", d["p_home"], d["home_pts_pred"], d["away_pts_pred"])]
+        for c in chs:
+            m, t = d[f"chal::{c}::m"], d[f"chal::{c}::t"]
+            rows.append((short(c), d[f"chal::{c}::p"], (t + m) / 2, (t - m) / 2))
+        rows.append(("ESPN BPI", d.get("espn_bpi_p"), d.get("espn_bpi_hp"), d.get("espn_bpi_ap")))
+        rows.append(("Dunks & Threes", d.get("dunksandthrees_p"), d.get("dunksandthrees_hp"), d.get("dunksandthrees_ap")))
+        rows.append(("Indep. consensus", d.get("ext_p_home"), d.get("ext_home_pts"), d.get("ext_away_pts")))
+        if d.get("ext_p_home") == d.get("ext_p_home") and d.get("ext_p_home") is not None:
+            rows.append(("50/50 v1+consensus", 0.5 * d["p_home"] + 0.5 * d["ext_p_home"], None, None))
+            if newest:
+                rows.append((f"50/50 {short(newest)}+consensus", 0.5 * pn + 0.5 * d["ext_p_home"], None, None))
+        for name, p, hp, ap in rows:
+            if p is None or p != p:
+                lines.append(f"    {name:<24} {'n/a':>7}"); continue
+            sc = "" if hp is None or hp != hp else f"  {d['away']} {ap:5.1f} - {hp:5.1f} {d['home']}  total {hp + ap:5.1f}  margin {d['home'] if hp >= ap else d['away']} {abs(hp - ap):4.1f}"
+            lines.append(f"    {name:<24} {pw(p):6.1f}%{sc}")
+        lines.append(f"  Availability: {d['away']}: {fmt_inj(d['away_inj'])} | {d['home']}: {fmt_inj(d['home_inj'])}")
         lines.append("")
     return "\n".join(lines)
