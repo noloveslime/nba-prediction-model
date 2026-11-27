@@ -24,13 +24,13 @@ def _urls(t: datetime):
         yield t, f"{BASE}{d}_{h12}.pdf"
 
 
-def find_report(target: datetime, back_hours: float = 4.0):
+def find_report(target: datetime, back_hours: float = 4.0, live: bool = False):
     """Latest snapshot published at or before `target` (ET). Returns (ts, bytes) or (None, None)."""
     t = target.replace(minute=(target.minute // 15) * 15, second=0, microsecond=0)
     stop = target - timedelta(hours=back_hours)
     while t >= stop:
         for ts, u in _urls(t):
-            b = get(u, sub="injury", ext=".pdf", allow_404=True, retries=3, timeout=30)
+            b = get(u, sub="injury", ext=".pdf", allow_404=True, retries=3, timeout=30, miss_ttl=(600 if live else None))
             if b:
                 return ts, b
         t -= timedelta(minutes=15)
@@ -94,8 +94,8 @@ def espn_name_key(name: str) -> str:
 TEAM_KEY = {}  # filled lazily: squashed full team name -> espn abbreviation
 
 
-def snapshot(target: datetime):
-    ts, b = find_report(target)
+def snapshot(target: datetime, live: bool = False, back_hours: float = 4.0):
+    ts, b = find_report(target, back_hours=back_hours, live=live)
     if b is None:
         return None, pd.DataFrame()
     df = parse_pdf(b)

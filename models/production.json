@@ -1,0 +1,26 @@
+{
+ "config": {
+  "name": "ridge_pars_a1000",
+  "kind": "ridge",
+  "alpha": 1000.0,
+  "groups": [
+   "elo",
+   "eff",
+   "season",
+   "rest",
+   "players",
+   "sos",
+   "context"
+  ]
+ },
+ "label": "v0-provisional-train2024-2025",
+ "train_seasons": [
+  2024,
+  2025
+ ],
+ "train_n": 2640,
+ "train_last_date": "2025-06-22",
+ "frozen_at": "2026-11-27T21:30:25+00:00",
+ "opt_blend_w": null,
+ "version": "ridge_pars_a1000@v0-provisional-train2024-2025-ee9789df"
+}

@@ -1,0 +1,81 @@
+external capture: {'espn_bpi': 0, 'forecastcard': 0, 'podiumoracle': 0, 'dratings': 0, 'dimers': 0, 'statvector': 0}
+  f[f"d_{c}"] = f[f"h_{c}"] - f[f"a_{c}"]
+NBA predictions for 2026-11-27  (model ridge_pars_a1000@v0-provisional-train2024-2025-ee9789df, injury report 2026-11-27T16:30:00-05:00)
+
+Brooklyn Nets (4-13) @ Toronto Raptors (6-11)  Fri Nov 27 07:30 PM ET
+  PPG: 110.8 / 111.5
+  Model: Toronto Raptors 78.0% | score Nets 107.0 - 117.7 Raptors | total 224.8 | margin home 10.7 (90% PI ±22.8)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Toronto Raptors 70.8% | ext score 107.2-115.0
+  Blend 50/50: Toronto Raptors 74.4%
+  Availability: BKN: Nolan Traore (Out); Moritz Wagner (Out) | TOR: RJ Barrett (Out)
+
+Milwaukee Bucks (2-17) @ Detroit Pistons (11-6)  Fri Nov 27 07:30 PM ET
+  PPG: 109.1 / 112.8
+  Model: Detroit Pistons 77.7% | score Bucks 105.2 - 115.8 Pistons | total 221.0 | margin home 10.6 (90% PI ±22.8)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Detroit Pistons 82.5% | ext score 104.8-117.9
+  Blend 50/50: Detroit Pistons 80.1%
+  Availability: MIL: Kasparas Jakucionis (Out) | DET: Cade Cunningham (Out); Duncan Robinson (Out)
+
+Golden State Warriors (10-8) @ Portland Trail Blazers (12-6)  Fri Nov 27 09:30 PM ET
+  PPG: 112.2 / 116.8
+  Model: Portland Trail Blazers 73.9% | score Warriors 106.9 - 115.8 Blazers | total 222.8 | margin home 8.9 (90% PI ±22.8)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Portland Trail Blazers 75.0% | ext score 107.1-115.7
+  Blend 50/50: Portland Trail Blazers 74.5%
+  Availability: GSW: Stephen Curry (Out) | POR: Damian Lillard (Out); Chris Youngblood (Out)
+
+Atlanta Hawks (11-6) @ Boston Celtics (12-6)  Fri Nov 27 08:00 PM ET
+  PPG: 116.7 / 112.3
+  Model: Boston Celtics 68.6% | score Hawks 106.6 - 113.3 Celtics | total 220.0 | margin home 6.7 (90% PI ±22.8)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Boston Celtics 72.8% | ext score 107.6-115.3
+  Blend 50/50: Boston Celtics 70.7%
+  Availability: ATL: CJ McCollum (Out); Jock Landale (Out); Asa Newell (Out) | BOS: none significant
+
+Memphis Grizzlies (14-5) @ Minnesota Timberwolves (14-5)  Fri Nov 27 08:30 PM ET
+  PPG: 120.1 / 116.2
+  Model: Minnesota Timberwolves 66.9% | score Grizzlies 111.8 - 117.9 Timberwolves | total 229.7 | margin home 6.1 (90% PI ±22.8)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Minnesota Timberwolves 62.1% | ext score 111.4-114.7
+  Blend 50/50: Minnesota Timberwolves 64.5%
+  Availability: MEM: Cameron Boozer (Out); Zach Edey (Questionable); Jerami Grant (Out); Isaiah Stewart (Questionable) | MIN: LaMelo Ball (Out); Jaylen Clark (Out)
+
+Miami Heat (10-7) @ New York Knicks (12-6)  Fri Nov 27 07:00 PM ET
+  PPG: 119.7 / 109.6
+  Model: New York Knicks 65.8% | score Heat 108.5 - 114.2 Knicks | total 222.7 | margin home 5.8 (90% PI ±23.3)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): New York Knicks 65.6% | ext score 109.3-114.3
+  Blend 50/50: New York Knicks 65.7%
+  Availability: MIA: Giannis Antetokounmpo (Probable) | NYK: OG Anunoby (Out); Karl-Anthony Towns (Questionable); Andre Drummond (Out); Miles McBride (Out)
+
+New Orleans Pelicans (5-14) @ LA Clippers (4-13)  Fri Nov 27 09:30 PM ET
+  PPG: 114.5 / 109.9
+  Model: LA Clippers 64.7% | score Pelicans 111.1 - 116.3 Clippers | total 227.3 | margin home 5.2 (90% PI ±22.8)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): LA Clippers 58.9% | ext score 115.1-117.3
+  Blend 50/50: LA Clippers 61.8%
+  Availability: NOP: Dejounte Murray (Out); Trendon Watford (Probable); Jaron Pierre Jr. (Out); Bennedict Mathurin (Doubtful) | LAC: none significant
+
+Dallas Mavericks (11-7) @ Phoenix Suns (9-8)  Fri Nov 27 09:00 PM ET
+  PPG: 112.8 / 113.8
+  Model: Phoenix Suns 63.0% | score Mavericks 110.8 - 115.4 Suns | total 226.1 | margin home 4.6 (90% PI ±22.9)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Phoenix Suns 59.6% | ext score 111.1-113.8
+  Blend 50/50: Phoenix Suns 61.3%
+  Availability: DAL: Kyrie Irving (Questionable) | PHX: none significant
+
+Denver Nuggets (10-6) @ Utah Jazz (3-16)  Fri Nov 27 09:30 PM ET
+  PPG: 116.0 / 107.8
+  Model: Denver Nuggets 59.4% | score Nuggets 116.8 - 113.5 Jazz | total 230.3 | margin away 3.3 (90% PI ±22.9)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Denver Nuggets 73.2% | ext score 119.0-111.8
+  Blend 50/50: Denver Nuggets 66.3%
+  Availability: DEN: none significant | UTA: Mo Bamba (Questionable); Jaxson Hayes (Questionable)
+
+Los Angeles Lakers (15-3) @ San Antonio Spurs (15-4)  Fri Nov 27 09:30 PM ET
+  PPG: 119.4 / 117.3
+  Model: San Antonio Spurs 58.0% | score Lakers 113.6 - 116.4 Spurs | total 230.0 | margin home 2.8 (90% PI ±22.9)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): San Antonio Spurs 67.8% | ext score 110.5-116.4
+  Blend 50/50: San Antonio Spurs 62.9%
+  Availability: LAL: none significant | SAS: Dylan Harper (Questionable); De'Aaron Fox (Questionable)
+
+Philadelphia 76ers (15-4) @ Indiana Pacers (6-12)  Fri Nov 27 07:30 PM ET
+  PPG: 115.1 / 112.4
+  Model: Indiana Pacers 53.8% | score 76ers 116.3 - 117.6 Pacers | total 233.8 | margin home 1.3 (90% PI ±22.9)
+  External independent consensus (espn_bpi,forecastcard,podiumoracle): Indiana Pacers 43.1% | ext score 115.5-114.0
+  Blend 50/50: Indiana Pacers 48.5%
+  Availability: PHI: Joel Embiid (Questionable); Jaylen Brown (Out) | IND: Kelly Oubre Jr. (Questionable); T.J. McConnell (Questionable)
+

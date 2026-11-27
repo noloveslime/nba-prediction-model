@@ -14,13 +14,13 @@ def _path(url: str, sub: str, ext: str) -> Path:
     return d / (hashlib.sha1(url.encode()).hexdigest()[:20] + ext)
 
 
-def get(url, sub="misc", ext=".bin", ttl=None, retries=4, timeout=30, allow_404=False, delay=0.0):
+def get(url, sub="misc", ext=".bin", ttl=None, retries=4, timeout=30, allow_404=False, delay=0.0, miss_ttl=None):
     """Return bytes (or None for 403/404 when allow_404). ttl=None -> cache forever."""
     p = _path(url, sub, ext)
     miss = p.with_suffix(p.suffix + ".miss")
     if p.exists() and (ttl is None or time.time() - p.stat().st_mtime < ttl):
         return p.read_bytes()
-    if allow_404 and miss.exists() and (ttl is None or time.time() - miss.stat().st_mtime < ttl):
+    if allow_404 and miss.exists() and (miss_ttl is None or time.time() - miss.stat().st_mtime < miss_ttl):
         return None
     err = None
     for i in range(retries):

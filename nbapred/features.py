@@ -217,6 +217,7 @@ def _team_block(tid, abbr, game, tgh, adj, ratings, pt_hist, inj_team, rng, elo)
     f.update({k: float(a[k]) for k in ("adj_o", "adj_d", "adj_net", "adj_pace")})
     n = len(cs)
     f["gp"] = n
+    f["ppg"] = float(cs.pts.mean()) if n else np.nan   # display only (raw season-to-date PPG)
     f["win_pct"] = (cs.win.sum() + 2) / (n + 4)
     prev = th[th.season == game.season - 1]
     for c in ROLL_COLS:
