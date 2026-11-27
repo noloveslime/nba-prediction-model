@@ -17,7 +17,8 @@ locally for personal research use, not redistributed. Re-check terms before any 
 | **cdn.nba.com** static/live JSON | schedule, live boxscores | **Blocked**: 403 Access Denied (Akamai) | — | |
 | **PBP Stats** `api.pbpstats.com` | possession data, lineups, RAPM inputs | **Blocked**: timeout | — | |
 | **Basketball Reference** | game logs, advanced | Works (HTTP 200) but **not used**: sports-reference ToS restricts automated scraping (≤20 req/min, no bulk); hoopR covers needed fields | — | |
-| hoopR pbp parquet (substitutions) | stint data for RAPM / clutch | Available, **not yet ingested** (size/time); listed as next step | | |
+| hoopR pbp parquet (2025-26, 2026-27 only) | stints for RAPM / clutch | **Used** (22 MB + 4 MB) | older seasons not downloaded by rule | |
+| Rotowire NBA lineups page | expected/confirmed starters, play likelihood | **Works** (live only, no archive) | logged each run | free page; personal research use |
 
 ## External forecast providers (benchmarks only — never model inputs)
 

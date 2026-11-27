@@ -51,6 +51,10 @@ against results.
 - **v2** `ridge_pars_rapm30_a1000@challenger-v2-train2023_24-2025_26-23450077`: v1 + game-level offensive/defensive
   RAPM (ridge on minutes shares, λ=30, 180-day half-life), aggregated through the same availability scenarios, plus
   starters RAPM, bench RAPM and top-2 RAPM player availability.
+- **v3** `ridge_pars_v3_a1000@challenger-v3-train2025_26-2026_27-a5ec5e97` (newest): v2 + stint-level O/D RAPM from
+  2025-26/2026-27 play-by-play (λ=3000, possession-weighted) + improved expected minutes (decayed recent minutes,
+  return-from-injury factors 0.87/0.81/0.75) + live Rotowire confirmed starters / 0%-to-play as Out. Pre-specified,
+  fit on 2025-26 + 2026-27 to Nov 25; no outcome evaluation possible — prospective only. Slates rank by v3.
 - `ridge_all_a1000`: all feature groups.
 
 ## Results (actual, from `experiments/experiments.jsonl`)
@@ -102,6 +106,9 @@ and ~25% of games finish within 5; the best public models also sit at 68–69% /
   (≥20-min player sat, not on the injury report) 66.2% vs 69.1% and present in 32% of confident upsets;
   60–70% band slightly overconfident (62.3% hit vs 64.8% mean). Pregame refreshes are the practical fix.
 
+- v3 round: expected-minutes MAE 7.19 → 6.87 (returning players 13.00 → 11.37), both significant; clutch net rating
+  split-half r 0.41 and top-lineup offense r −0.04 → not modelled; no free minutes-restriction source.
+
 ## External providers (benchmarks only; `SOURCE_REGISTRY.md`)
 
 - Independent (consensus): ESPN BPI, The Forecast Card, PodiumOracle, Dunks & Threes (EPM; live values often hidden until near tip).
@@ -122,7 +129,8 @@ and ~25% of games finish within 5; the best public models also sit at 68–69% /
 
 - 07:43 `scripts/scheduled_run.sh morning`: update data and injuries, capture external forecasts, predict (v1 +
   challengers), settle, leaderboards (daily/weekly/monthly/season), challenger promotion status.
-- 12:13, 18:13, 20:43 `scripts/scheduled_run.sh pregame`: refresh injuries/external, re-predict untipped games.
+- Pregame refresh at :13 (12, 15, 18–21 ET) and :43 (18–21 ET); each run skips unless a game tips within 100 minutes,
+  so every evening tip gets a refresh 30–60 minutes before. Rotowire lineup snapshots logged in `logs/lineups/`.
 - Each run checks the branch and frozen model version, then commits `logs/`, `reports/daily/`, `data/injuries/`.
 
 ## Main commands
@@ -143,7 +151,7 @@ Display: games ranked by win probability; colors green ≥80%, blue 65–79.9%, 
 ## What's next
 
 1. Let prospective results accumulate (v1 vs v2 vs ridge_all; first settlement 2026-11-28 morning run).
-2. Stint-level RAPM from 2025-26/2026-27 play-by-play (prospective evaluation only); clutch splits.
+2. Track v1 vs v2 vs v3 prospectively (600 common settled games before any promotion).
 3. Optimized blend only after ≥600 verified pregame common games.
 
 ## Where to look

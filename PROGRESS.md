@@ -1,5 +1,11 @@
 # PROGRESS (append newest at top)
 
+## 2026-11-27 (v3 round)
+- Stint-level RAPM (2025-26/2026-27 pbp), v3 expected minutes with return-from-injury factors, Rotowire live lineups.
+- v3 frozen: `ridge_pars_v3_a1000@challenger-v3-train2025_26-2026_27-a5ec5e97`. v1 production and v2 unchanged.
+- Pregame refresh window (30–60 min before each evening tip); leaderboards now include challengers.
+- Clutch/lineup-specific efficiency investigated: unstable, not modelled.
+
 ## 2026-11-27 (v2 round)
 - Corrected 2025-26 holdout re-score (owner-authorized): 67.6% / LL .5905; original run preserved in HOLDOUT_LOCK.json.
 - Game-level O/D RAPM + matchup + possession-level features added (additive; v1 inputs verified unchanged by test).

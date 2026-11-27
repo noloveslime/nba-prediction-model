@@ -53,3 +53,19 @@ away favourite 64.8%. Largest error source: near-coin-flip games (|proj margin|<
 
 Not yet tested (data supports it, deferred for cost): RAPM from hoopR play-by-play stints; clutch splits from
 pbp; XGBoost/CatBoost (low prior given LGBM result); Bayesian ratings; shot-location (rim) data.
+
+## v3 round (2026-11-27). New data: 2025-26 + 2026-27 play-by-play only. No outcome tuning (holdout spent; 2026-27 to Nov 25 examined)
+
+| ID | Item | Result | Decision |
+|---|---|---|---|
+| V3-E0 | Stint reconstruction from hoopR pbp | 103,242 stints, 1,591 games; 98.3% clean 5-v-5 lineups; stint points match final team points in 99.8% of team-games | used |
+| V3-E1 | Expected minutes: decayed recent minutes × role × return-from-injury factor (factors = 2025-26 medians: first game back 0.87/0.81/0.75 after 3-5/6-10/11+ missed) vs v1 | player-minute MAE on 2026-27 rotation players (n 7,207): 7.19 → 6.87, diff −0.32 [−0.36, −0.29]; returning players (n 1,094): 13.00 → 11.37, −1.63 [−1.78, −1.49] | **kept (v3)** — target is minutes, not game outcomes |
+| V3-E2 | Clutch & lineup-specific efficiency stability (2025-26 split-half) | clutch net r = 0.41 (≈245 clutch poss/team) vs overall net 0.85; top-lineup offensive rating r = −0.04 | not modelled (noise); consistent with earlier close-game result |
+| V3-RAPM | Stint-level O/D RAPM, λ=3000 possession-weighted, 180-day half-life (pre-specified) | sanity: top net Wembanyama, Caruso, Towns, SGA; top O Doncic, Jokic, SGA; top D Wembanyama, Gobert, Caruso | **kept (v3)** |
+| V3-FREEZE | v3 = v2 groups + stint RAPM + v3 minutes/availability scenarios, ridge α=1000, fit on 2025-26 + 2026-27 to Nov 25 (1,592 games) | **no outcome-based evaluation possible without touching spent data**; prospective 600-game test vs v1 started 2026-11-27 | challenger |
+| — | Minutes restrictions | no free structured source (ESPN injury details, official report, Rotowire lineups have none) | proxy = return-from-injury factor |
+| — | Confirmed lineups | Rotowire lineups page (expected/confirmed starters, play %) parsed live and logged (`logs/lineups/`); no archive → live-only adjustment in v3 (confirmed starter minutes floor 28, Rotowire 0% = Out) | live only, not a trained feature |
+| — | Refresh frequency | pregame runs at :13 (12,15,18-21 ET) and :43 (18-21 ET); each skips unless a game tips within 100 min → every evening tip gets a run 30–60 min before | done |
+
+Score/total/margin: no new measurable gain could be established under the rules (v2 totals work was already null);
+v3 totals run ~5–7 points higher than v1 because it is fit on the higher-scoring 2025-26+ environment — tracked prospectively.
